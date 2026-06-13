@@ -1,0 +1,352 @@
+# =========================================================
+# AI EDUCATIONAL VIDEO GENERATOR – FINAL STABLE VERSION
+# =========================================================
+
+import os
+import time
+import uuid
+import json
+import re
+import threading
+import requests
+
+import numpy as np
+from io import BytesIO
+from PIL import Image, ImageDraw, ImageFont
+
+import PyPDF2
+from gtts import gTTS
+
+from flask import Flask, request, jsonify, render_template
+from flask_cors import CORS
+
+from moviepy.editor import (
+    AudioFileClip,
+    VideoClip,
+    VideoFileClip,
+    concatenate_videoclips
+)
+
+# =========================
+# FFMPEG FIX
+# =========================
+import imageio_ffmpeg
+import moviepy.config as mpconfig
+mpconfig.change_settings({"FFMPEG_BINARY": imageio_ffmpeg.get_ffmpeg_exe()})
+
+# =========================
+# OPENAI (NEW API – REQUIRED)
+# =========================
+from openai import OpenAI
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+if not OPENAI_API_KEY:
+    raise RuntimeError("❌ OPENAI_API_KEY not set")
+
+client = OpenAI(api_key=OPENAI_API_KEY)
+
+# =========================
+# PATHS
+# =========================
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+AUDIO_DIR = os.path.join(BASE_DIR, "audio")
+IMAGE_DIR = os.path.join(BASE_DIR, "images")
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+VIDEO_DIR = os.path.join(STATIC_DIR, "videos")
+ASSETS_DIR = os.path.join(BASE_DIR, "assets")
+HISTORY_DIR = os.path.join(BASE_DIR, "history")
+
+HISTORY_FILE = os.path.join(HISTORY_DIR, "history.json")
+AVATAR_VIDEO = os.path.join(ASSETS_DIR, "avatar.mp4")
+
+for d in [
+    UPLOAD_DIR, AUDIO_DIR, IMAGE_DIR,
+    STATIC_DIR, VIDEO_DIR, ASSETS_DIR, HISTORY_DIR
+]:
+    os.makedirs(d, exist_ok=True)
+
+# =========================
+# VIDEO SETTINGS
+# =========================
+WIDTH, HEIGHT = 1280, 720
+FPS = 24
+AVATAR_SIZE = (260, 260)
+
+# =========================
+# FLASK APP
+# =========================
+app = Flask(__name__, static_folder=STATIC_DIR)
+CORS(app)
+
+progress = {
+    "percent": 0,
+    "eta": "",
+    "status": "idle",
+    "error": ""
+}
+
+# =========================
+# HISTORY
+# =========================
+def load_history():
+    if not os.path.exists(HISTORY_FILE):
+        return []
+    with open(HISTORY_FILE, "r") as f:
+        return json.load(f)
+
+def save_history(data):
+    with open(HISTORY_FILE, "w") as f:
+        json.dump(data, f, indent=4)
+
+@app.route("/history")
+def history_api():
+    return jsonify(load_history())
+
+# =========================
+# AVATAR CACHE
+# =========================
+_avatar_clip = None
+
+def get_avatar():
+    global _avatar_clip
+    if _avatar_clip is None:
+        _avatar_clip = VideoFileClip(AVATAR_VIDEO, audio=False)
+    return _avatar_clip
+
+# =========================
+# PDF TEXT EXTRACTION
+# =========================
+def extract_pdf_text(path, start, end):
+    text = ""
+    with open(path, "rb") as f:
+        reader = PyPDF2.PdfReader(f)
+        for i in range(start - 1, min(end, len(reader.pages))):
+            text += (reader.pages[i].extract_text() or "") + "\n"
+    return text.strip()
+
+# =========================
+# AI TEACHER EXPLANATION
+# =========================
+def explain_text(text, update):
+    update(30)
+
+    prompt = f"""
+You are a teacher.
+
+Start exactly with:
+"Let us understand this topic step by step."
+
+Explain clearly using simple words.
+One idea at a time.
+Short sentences.
+One example only.
+No repetition.
+
+Content:
+{text[:3000]}
+"""
+
+    response = client.responses.create(
+        model="gpt-4.1-mini",
+        input=prompt,
+        max_output_tokens=700
+    )
+
+    update(35)
+    return response.output_text.strip()
+
+# =========================
+# IMAGE KEYWORDS
+# =========================
+def extract_keywords(sentence):
+    words = re.findall(r"[a-zA-Z]+", sentence.lower())
+    stop = {"this","that","with","from","into","about","there","their","have","will"}
+    clean = [w for w in words if w not in stop and len(w) > 3]
+    return " ".join(clean[:3]) if clean else "education concept"
+
+# =========================
+# IMAGE FETCH
+# =========================
+IMAGE_CACHE = {}
+LAST_IMAGE = None
+
+def fetch_image(sentence, idx):
+    global LAST_IMAGE
+    key = extract_keywords(sentence)
+
+    if key in IMAGE_CACHE:
+        return IMAGE_CACHE[key]
+
+    url = f"https://image.pollinations.ai/prompt/{key}%201280x720"
+    path = os.path.join(IMAGE_DIR, f"{idx}.jpg")
+
+    try:
+        img = Image.open(BytesIO(requests.get(url, timeout=6).content)).convert("RGB")
+        img.save(path)
+        IMAGE_CACHE[key] = path
+        LAST_IMAGE = path
+        return path
+    except:
+        if LAST_IMAGE:
+            return LAST_IMAGE
+        img = Image.new("RGB", (WIDTH, HEIGHT), "#111827")
+        ImageDraw.Draw(img).text((450, 350), key, fill="white")
+        img.save(path)
+        return path
+
+# =========================
+# AUDIO GENERATION
+# =========================
+def generate_audio(sentences, update):
+    audio_paths = []
+
+    valid = [s for s in sentences if len(s.strip()) > 15]
+    if not valid:
+        raise RuntimeError("No valid narration text")
+
+    for i, s in enumerate(valid):
+        path = os.path.join(AUDIO_DIR, f"{i}.mp3")
+        gTTS(text=s, lang="en").save(path)
+        audio_paths.append(path)
+        update(35 + int((i + 1) / len(valid) * 10))
+
+    return audio_paths, valid
+
+# =========================
+# VIDEO FRAME FACTORY
+# =========================
+def frame_factory(text, avatar, bg):
+    def make_frame(t):
+        frame = bg.resize((WIDTH, HEIGHT)).copy()
+        draw = ImageDraw.Draw(frame)
+
+        try:
+            font = ImageFont.truetype("arial.ttf", 40)
+        except:
+            font = ImageFont.load_default()
+
+        wrapped = "\n".join(text[i:i+55] for i in range(0, len(text), 55))
+        draw.text((40, HEIGHT - 220), wrapped, fill="white", font=font)
+
+        av = avatar.get_frame(min(t, avatar.duration - 0.01))
+        av_img = Image.fromarray(av).resize(AVATAR_SIZE)
+        frame.paste(av_img, (WIDTH - 300, HEIGHT - 300))
+
+        return np.array(frame)
+    return make_frame
+
+# =========================
+# CREATE CLIP
+# =========================
+def make_clip(text, audio_path, image_path):
+    audio = AudioFileClip(audio_path)
+    avatar = get_avatar()
+    bg = Image.open(image_path).convert("RGB")
+
+    clip = VideoClip(
+        frame_factory(text, avatar, bg),
+        duration=audio.duration
+    ).set_audio(audio)
+
+    return clip
+
+# =========================
+# ROUTES
+# =========================
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+@app.route("/progress")
+def progress_api():
+    return jsonify(progress)
+
+# =========================
+# PROCESS
+# =========================
+@app.route("/process", methods=["POST"])
+def process():
+    global progress
+    progress = {"percent": 0, "eta": "Starting", "status": "running", "error": ""}
+
+    start_time = time.time()
+
+    def update(p):
+        elapsed = time.time() - start_time
+        if p > 0:
+            total = elapsed * (100 / p)
+            progress["eta"] = f"{int(max(0, total - elapsed))} sec"
+        progress["percent"] = p
+
+    try:
+        if "pdf" not in request.files:
+            return jsonify({"error": "No PDF uploaded"}), 400
+
+        pdf = request.files["pdf"]
+        start_page = int(request.form["start_page"])
+        end_page = int(request.form["end_page"])
+
+        pdf_path = os.path.join(UPLOAD_DIR, pdf.filename)
+        pdf.save(pdf_path)
+        update(10)
+
+        text = extract_pdf_text(pdf_path, start_page, end_page)
+        update(25)
+
+        explained = explain_text(text, update)
+        sentences = re.findall(r"[^.!?\n]+[.!?]", explained)
+
+        audio_files, sentences = generate_audio(sentences, update)
+
+        clips = []
+        for i, s in enumerate(sentences):
+            clips.append(make_clip(s, audio_files[i], fetch_image(s, i)))
+            update(45 + int((i + 1) / len(sentences) * 40))
+
+        threading.Thread(target=encode_video, args=(clips,), daemon=True).start()
+        return jsonify({"status": "encoding"})
+
+    except Exception as e:
+        progress["status"] = "failed"
+        progress["error"] = str(e)
+        progress["eta"] = "Failed"
+        return jsonify({"error": str(e)}), 500
+
+# =========================
+# ENCODING
+# =========================
+def encode_video(clips):
+    global progress
+    try:
+        progress["status"] = "encoding"
+
+        video_id = str(uuid.uuid4())
+        output = os.path.join(VIDEO_DIR, f"{video_id}.mp4")
+
+        final = concatenate_videoclips(clips, method="compose")
+        final.write_videofile(output, fps=FPS, codec="libx264", audio_codec="aac")
+        final.close()
+
+        for c in clips:
+            c.close()
+
+        history = load_history()
+        history.append({"file": f"static/videos/{video_id}.mp4", "time": time.ctime()})
+        save_history(history)
+
+        progress["percent"] = 100
+        progress["status"] = "done"
+        progress["eta"] = "Completed"
+
+    except Exception as e:
+        progress["status"] = "failed"
+        progress["error"] = str(e)
+        progress["eta"] = "Failed"
+
+# =========================
+# RUN
+# =========================
+if __name__ == "__main__":
+    app.run(debug=True)

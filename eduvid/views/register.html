@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Vidlearn | Create Account</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body {
+      background: linear-gradient(rgba(2, 6, 23, 0.6), rgba(2, 6, 23, 0.6)), url("/backgroundimg/loginbg.jpg") no-repeat center center fixed !important;
+      background-size: cover !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .register-container {
+      width: 100%;
+      max-width: 450px;
+      animation: fadeIn 0.8s ease-out;
+    }
+    .app {
+      height: auto;
+      background: none;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(25px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .login-link {
+      text-align: center;
+      margin-top: 20px;
+      color: var(--text-muted);
+    }
+    .login-link a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .login-link a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="register-container">
+    <div style="text-align: center; margin-bottom: 20px;">
+        <a href="/" style="text-decoration: none;"><div class="logo">Vidlearn</div></a>
+    </div>
+    <div class="card">
+      <h1 style="font-size: 28px; margin-bottom: 10px; text-align: center;">Join Vidlearn</h1>
+      <p style="text-align: center; color: var(--text-muted); margin-bottom: 30px;">Start transforming your notes today</p>
+      <form action="/register" method="post">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="Choose a username" required>
+
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Create a password" required>
+
+        <button type="submit">Create Account</button>
+      </form>
+
+      <p class="login-link">
+        Already have an account? <a href="/login">Sign In</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vidlearn | Dashboard</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 40px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      margin-top: 30px;
+    }
+
+    .dash-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 30px;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .dash-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--primary);
+    }
+
+    .dash-card h2 {
+      font-size: 24px;
+      font-weight: 700;
+      color: white;
+      margin: 0;
+    }
+
+    .dash-card p {
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .logout-btn {
+      background: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      padding: 12px 24px;
+      width: auto;
+      box-shadow: none;
+    }
+
+    .logout-btn:hover {
+      background: #ef4444;
+      color: white;
+      box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.3);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">Vidlearn</div>
+      <a class="active" href="/dashboard">🏠 Dashboard</a>
+      <a href="/upload">📄 Upload PDF</a>
+      <a href="/history">📂 History</a>
+      <a href="/video">🎥 Video</a>
+      <a href="/feedback">⭐ Feedback</a>
+      <a href="/about">ℹ About</a>
+    </aside>
+
+    <main class="content">
+      <div class="topbar">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="subtitle" style="margin-bottom: 0;">Welcome back to your learning hub</p>
+        </div>
+        <a href="/logout">
+          <button class="logout-btn">Logout</button>
+        </a>
+      </div>
+
+      <div class="grid">
+        <div class="dash-card">
+          <div style="font-size: 40px;">📄</div>
+          <h2>PDF to Video</h2>
+          <p>Transform your course documents and notes into interactive narrated videos for easier learning.</p>
+          <a href="/upload"><button>Start Creating</button></a>
+        </div>
+
+        <div class="dash-card">
+          <div style="font-size: 40px;">🎥</div>
+          <h2>Video Library</h2>
+          <p>Browse your collection of generated lessons and revisit your study materials anytime.</p>
+          <a href="/history"><button>View History</button></a>
+        </div>
+
+        <div class="dash-card">
+          <div style="font-size: 40px;">⭐</div>
+          <h2>Feedback</h2>
+          <p>Your thoughts help us improve. Share your experience with Vidlearn.</p>
+          <a href="/feedback"><button
+              style="background: var(--bg-card); color: white; border: 1px solid var(--border); box-shadow: none;">Give
+              Feedback</button></a>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+
+</html>

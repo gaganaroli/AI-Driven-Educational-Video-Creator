@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vidlearn | AI-Powered Educational Video Generation</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 20px;
+            background: radial-gradient(circle at center, rgba(56, 189, 248, 0.1) 0%, transparent 70%);
+        }
+
+        .hero h1 {
+            font-size: 72px;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 20px;
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        .cta-group {
+            display: flex;
+            gap: 20px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: white;
+            box-shadow: none;
+        }
+
+        .btn-outline:hover {
+            background: var(--bg-card);
+            border-color: white;
+        }
+
+        .features {
+            padding: 100px 60px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 40px;
+            border-radius: 32px;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+        }
+
+        .feature-icon {
+            font-size: 48px;
+            margin-bottom: 24px;
+        }
+
+        nav {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            padding: 30px 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            opacity: 0.8;
+            transition: 0.3s;
+        }
+
+        .nav-links a:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo" style="margin-bottom: 0;">Vidlearn</div>
+        <div class="nav-links">
+            <a href="/login">Login</a>
+            <a href="/register" style="background: var(--primary); padding: 10px 20px; border-radius: 10px; color: #020617; font-weight: 700;">Get Started</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="badge" style="background: rgba(56, 189, 248, 0.1); color: var(--primary); padding: 8px 16px; border-radius: 100px; font-size: 14px; font-weight: 600; margin-bottom: 24px; border: 1px solid rgba(56, 189, 248, 0.2);">
+            Powered by GPT-4o
+        </div>
+        <h1>Turn Your Notes Into<br>Engaging Video Lessons</h1>
+        <p class="subtitle">Upload any PDF and our AI will transform it into a narrated, visual learning experience perfect for studying on the go.</p>
+        <div class="cta-group">
+            <a href="/register"><button style="width: 200px;">Create Free Account</button></a>
+            <a href="/login"><button class="btn-outline" style="width: 200px;">Sign In</button></a>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="feature-card">
+            <div class="feature-icon">🤖</div>
+            <h3>AI Script Generation</h3>
+            <p>Our advanced AI analyzes your PDF and creates a pedagogical script that explains complex topics simply.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🎙️</div>
+            <h3>Lifelike Narration</h3>
+            <p>High-quality text-to-speech technology provides clear, professional narration for your study videos.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🖼️</div>
+            <h3>Dynamic Visuals</h3>
+            <p>The system automatically finds and generates relevant imagery to match your content visually.</p>
+        </div>
+    </section>
+
+    <footer style="text-align: center; padding: 60px; color: var(--text-muted); border-top: 1px solid var(--border);">
+        &copy; 2026 Vidlearn AI. Perfect for academic placement and career growth.
+    </footer>
+</body>
+</html>

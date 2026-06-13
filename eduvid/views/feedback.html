@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Vidlearn | Feedback</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/style.css" />
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">Vidlearn</div>
+      <a href="/dashboard">🏠 Dashboard</a>
+      <a href="/upload">📄 Upload PDF</a>
+      <a href="/history">📂 History</a>
+      <a href="/video">🎥 Video</a>
+      <a class="active" href="/feedback">⭐ Feedback</a>
+      <a href="/about">ℹ About</a>
+    </aside>
+
+    <main class="content">
+      <div style="max-width: 600px;">
+        <h1>Feedback</h1>
+        <p class="subtitle">Share your thoughts to help us shape the future of learning</p>
+
+        <div class="card">
+          <form id="feedbackForm">
+            <label>Full Name</label>
+            <input type="text" placeholder="Your name" required />
+
+            <label>Email Address</label>
+            <input type="email" placeholder="your@email.com" required />
+
+            <label>Your Message</label>
+            <textarea rows="6" placeholder="How can we make Vidlearn better for you?" required></textarea>
+
+            <button type="submit" id="submitBtn">Send Feedback</button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.getElementById('feedbackForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.innerText = 'Thank You!';
+      btn.style.background = '#22c55e';
+      btn.disabled = true;
+      this.style.opacity = '0.5';
+      this.style.pointerEvents = 'none';
+      setTimeout(() => alert('Feedback received! Thank you for helping us grow.'), 100);
+    });
+  </script>
+
+</body>
+
+</html>

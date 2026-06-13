@@ -1,0 +1,11 @@
+flask
+flask-cors
+gTTS
+Pillow
+moviepy
+imageio-ffmpeg
+openai
+google-generativeai
+numpy
+pdfplumber
+requests

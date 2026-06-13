@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Vidlearn | Generate Video</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .upload-area {
+      max-width: 600px;
+    }
+
+    .progress-box {
+      margin-top: 40px;
+      padding: 30px;
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      display: none;
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 100px;
+      overflow: hidden;
+      margin: 20px 0;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(to right, var(--primary), #818cf8);
+      width: 0%;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+    }
+
+    .status-text {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .status-text span:first-child {
+      color: white;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">Vidlearn</div>
+      <a href="/dashboard">🏠 Dashboard</a>
+      <a class="active" href="/upload">📄 Upload PDF</a>
+      <a href="/history">📂 History</a>
+      <a href="/video">🎥 Video</a>
+      <a href="/feedback">⭐ Feedback</a>
+      <a href="/about">ℹ About</a>
+    </aside>
+
+    <main class="content">
+      <div class="upload-area">
+        <h1>Create Video</h1>
+        <p class="subtitle">Upload your PDF and define the section to animate</p>
+
+        <div class="card">
+          <form id="uploadForm">
+            <label>Select PDF Document</label>
+            <input type="file" name="pdf" accept=".pdf" required>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+              <div>
+                <label>Start Page</label>
+                <input type="number" name="start_page" min="1" value="1" required>
+              </div>
+              <div>
+                <label>End Page</label>
+                <input type="number" name="end_page" min="1" value="1" required>
+              </div>
+            </div>
+
+            <button type="submit" id="submitBtn">Generate Educational Video</button>
+          </form>
+
+          <div id="progressBox" class="progress-box">
+            <div class="status-text">
+              <span id="statusLabel">Processing Document...</span>
+              <span id="progressText">0%</span>
+            </div>
+            <div class="progress-bar-container">
+              <div id="progressBar" class="progress-bar-fill"></div>
+            </div>
+            <p id="etaText" style="margin: 0; font-size: 14px; color: var(--text-muted);">Calculating remaining time...
+            </p>
+
+            <div id="intelBox"
+              style="margin-top: 25px; padding: 15px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px dashed var(--border); display: none;">
+              <h4 style="margin: 0 0 10px 0; font-size: 14px; color: var(--primary);">🧠 Intelligence Report</h4>
+              <p id="intelText"
+                style="margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.6; font-style: italic;"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById("uploadForm");
+    const progressBox = document.getElementById("progressBox");
+    const progressBar = document.getElementById("progressBar");
+    const progressText = document.getElementById("progressText");
+    const etaText = document.getElementById("etaText");
+    const statusLabel = document.getElementById("statusLabel");
+    const submitBtn = document.getElementById("submitBtn");
+    const intelBox = document.getElementById("intelBox");
+    const intelText = document.getElementById("intelText");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      submitBtn.disabled = true;
+      submitBtn.innerText = "Processing...";
+      progressBox.style.display = "block";
+      intelBox.style.display = "none";
+
+      const formData = new FormData(form);
+      const start = parseInt(formData.get("start_page"));
+      const end = parseInt(formData.get("end_page"));
+
+      if (end < start) {
+        alert("End page must be greater than or equal to start page.");
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Generate Educational Video";
+        progressBox.style.display = "none";
+        return;
+      }
+
+      try {
+        await fetch("http://localhost:5000/process", { method: "POST", body: formData });
+
+        const interval = setInterval(async () => {
+          try {
+            const res = await fetch("http://localhost:5000/progress");
+            const data = await res.json();
+
+            progressBar.style.width = data.percent + "%";
+            progressText.innerText = data.percent + "%";
+
+            if (data.status === "running") statusLabel.innerText = "Analyzing Content...";
+            if (data.status === "encoding") statusLabel.innerText = "Rendering Video...";
+
+            if (data.intelligence) {
+              intelBox.style.display = "block";
+              intelText.innerText = data.intelligence;
+            }
+
+            etaText.innerText = data.eta ? "Estimated time: " + data.eta : "Finalizing...";
+
+            if (data.percent >= 100 && data.status === "done") {
+              clearInterval(interval);
+              statusLabel.innerText = "Video Ready!";
+              etaText.innerHTML = '<a href="/video" style="color: var(--primary); text-decoration: none; font-weight: 600;">Click here to watch now →</a>';
+              submitBtn.disabled = false;
+              submitBtn.innerText = "Generate Another Video";
+            }
+
+            if (data.status === "failed") {
+              clearInterval(interval);
+              statusLabel.innerText = "Generation Failed";
+              statusLabel.style.color = "#ef4444";
+              etaText.innerText = "Error: " + data.error;
+              submitBtn.disabled = false;
+              submitBtn.innerText = "Try Again";
+            }
+          } catch (err) {
+            console.error("Progress fetch error", err);
+          }
+        }, 1000);
+      } catch (err) {
+        alert("Failed to start processing. Make sure the API server is running.");
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Generate Educational Video";
+      }
+    });
+  </script>
+
+</body>
+
+</html>
